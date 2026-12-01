@@ -87,7 +87,7 @@ KramaBench uses a modular dependency system. Install only what you need:
 ```bash
 pip install ".[baselines]"
 ```
-Includes: litellm, anthropic, ollama, together, PyPDF2
+Includes: litellm, anthropic, together, PyPDF2
 
 **For development and testing**:
 ```bash
