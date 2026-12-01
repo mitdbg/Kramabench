@@ -412,11 +412,14 @@ class Success(Metric):
                     
                     # Consider them equal if:
                     # 1. Relative error is very small (original logic)
-                    # 2. Absolute difference is very small compared to the magnitude
-                    # 3. One appears to be a rounded version of the other (within reasonable precision)
+                    # 2. One appears to be a rounded version of the other (within reasonable precision)
+                    #
+                    # Both are relative, so they mean the same thing at every magnitude. A third
+                    # condition, `abs_diff < 1e-6`, used to sit between them. It is unconditionally
+                    # true once both values fall below 1e-6, so on a target of that scale it
+                    # accepted any prediction at all rather than measuring agreement (#33).
                     is_approx_equal = (
                         rea < 1e-6 or  # Very small relative error
-                        abs_diff < 1e-6 or  # Very small absolute difference
                         (abs_diff < larger_magnitude * 1e-4)  # Small relative to magnitude (handles rounding)
                     )
                     
