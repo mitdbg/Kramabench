@@ -22,18 +22,22 @@ dependencies = [
   "jinja2>=3.1.0",
   "pyyaml>=6.0",
   "typeguard>=4.0.0",
+  "nltk>=3.8",
   "rouge-score>=0.1.0",
   "beautifulsoup4>=4.12.0",
   "wikipedia-api>=0.6.0",
   "youtube-transcript-api>=0.6.0",
   "openai==1.72.0",
+  "untruncate-json>=1.0",
+  # Imported unconditionally by benchmark/llm_tools/__init__.py, so it is needed to
+  # import benchmark at all, not only to run the baselines.
+  "ollama>=0.4.0",
 ]
 
 [project.optional-dependencies]
 baselines = [
   "litellm>=1.0.0",
   "anthropic>=0.7.0",
-  "ollama>=0.4.0",
   "together>=1.0.0",
   "PyPDF2>=3.0.0",
 ]
@@ -44,6 +48,11 @@ dev = [
 all = [
   "kramabench[baselines,dev]",
 ]
+
+# Without this, setuptools' flat-layout discovery treats data/, workload/, solutions/,
+# experts/ and quickstart/ as packages and refuses to build.
+[tool.setuptools.packages.find]
+include = ["benchmark*", "systems*", "utils*"]
 
 [tool.pytest.ini_options]
 addopts = "-sv --durations=0"
