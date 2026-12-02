@@ -21,6 +21,15 @@ from benchmark.executor import Executor
 from benchmark.benchmark_utils import merge_task_caches, get_most_recent_cache
 from systems import DummySystem
 
+# These drive the real Evaluator, which builds a GPTInterface and calls the model, so
+# they need a funded key rather than merely an importable package. Skipping keeps
+# `pytest tests` runnable without one -- and keeps it from spending money for anyone
+# who happens to have one set.
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("OPENAI_API_KEY"),
+    reason="needs OPENAI_API_KEY: these tests call the model through the real Evaluator",
+)
+
 
 @pytest.fixture
 def workload_name():

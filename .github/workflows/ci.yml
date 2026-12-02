@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+
+      # Deliberately narrow. `ruff check .` under the repo's own
+      # [tool.ruff] select reports 929 findings on main, almost all whitespace and
+      # import ordering in solutions/ and workload/, so gating on it would fail every
+      # pull request from the start. These three rule groups are the ones that flag
+      # code that cannot work -- a syntax error, a name that is not defined, a name
+      # used before assignment -- and the shipped packages are already clean on them.
+      # Widen the select, or the paths, once a formatting pass has happened.
+      - name: Lint for broken code
+        run: ruff check benchmark systems utils tests evaluate.py --select E9,F821,F823
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 is the floor pyproject declares in requires-python.
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install the way the README tells a user to
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+
+      # No OPENAI_API_KEY is set anywhere in this workflow, on purpose: nothing that
+      # avoids calling a model should need a key in order to be imported. Importing
+      # both packages is the cheapest check that stays true.
+      - name: Import the packages with no API key set
+        run: python -c "import benchmark, systems"
+
+      - name: Test
+        run: pytest tests
