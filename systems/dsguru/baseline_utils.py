@@ -10,7 +10,22 @@ import math
 from openai import OpenAI
 from dotenv import load_dotenv
 load_dotenv()
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+_client = None
+
+
+def _get_client():
+    """Build the OpenAI client on first use.
+
+    Constructing it at import time raised OpenAIError whenever OPENAI_API_KEY was
+    unset, and systems/__init__.py star-imports dsguru, so `from systems import
+    DummySystem` could not be done without an OpenAI key even though DummySystem
+    calls no model. Nothing that avoids OpenAI should need a key to import.
+    """
+    global _client
+    if _client is None:
+        _client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+    return _client
 
 def call_gpt(messages, model):
     
@@ -23,7 +38,7 @@ def call_gpt(messages, model):
             ################### use to be openai.Completion.create(), now ChatCompletion ###################
             ################### also parameters are different, now messages=, used to be prompt= ###################
             # note deployment_id=... not model=...
-            result = client.chat.completions.create(
+            result = _get_client().chat.completions.create(
                 model=model,
                 messages=messages,
                 # temperature=0.2,
