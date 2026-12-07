@@ -51,13 +51,22 @@ class Precision(Metric):
                 elif isinstance(p, float) or isinstance(p, int):
                     for t in target_set:
                         if isinstance(t, float) or isinstance(t, int):
-                            if abs(p - t) / abs(t) < 0.000001:
+                            # Same guard as F1 below. Without it a target value
+                            # of 0 raises ZeroDivisionError, which the caller
+                            # catches and turns into a score of 0.0 -- so a
+                            # correct prediction of 0 was reported as wrong
+                            # rather than as an error.
+                            denom = max(abs(t), 1e-12)
+                            if abs(p - t) / denom < 0.000001:
                                 true_positives.add(p)
                                 break
                 else:
                     continue
             if not predicted:
-                return (0.0, 0)
+                # Four values: evaluator.py unpacks score, total, input and
+                # output token usage. A two-tuple here raised ValueError on the
+                # caller's own unpacking.
+                return (0.0, 0, 0, 0)
             precision = len(true_positives) / len(predicted)
             return (precision, 0, 0, 0)
         logging.error("TypeError: Precision Metric: unsupported argument types")
@@ -90,13 +99,22 @@ class Recall(Metric):
                 elif isinstance(p, float) or isinstance(p, int):
                     for t in target_set:
                         if isinstance(t, float) or isinstance(t, int):
-                            if abs(p - t) / abs(t) < 0.000001:
+                            # Same guard as F1 below. Without it a target value
+                            # of 0 raises ZeroDivisionError, which the caller
+                            # catches and turns into a score of 0.0 -- so a
+                            # correct prediction of 0 was reported as wrong
+                            # rather than as an error.
+                            denom = max(abs(t), 1e-12)
+                            if abs(p - t) / denom < 0.000001:
                                 true_positives.add(p)
                                 break
                 else:
                     continue
             if not predicted:
-                return (0.0, 0)
+                # Four values: evaluator.py unpacks score, total, input and
+                # output token usage. A two-tuple here raised ValueError on the
+                # caller's own unpacking.
+                return (0.0, 0, 0, 0)
             precision = len(true_positives) / len(target_set)
             return (precision, 0, 0, 0)
         logging.error("TypeError: Precision Metric: unsupported argument types")
@@ -357,9 +375,12 @@ class StringBootstrap(Metric):
             return (0, token_usage, token_usage_input, token_usage_output)
         if int(llm_paraphrase) > 0:
             return (1.0, token_usage, token_usage_input, token_usage_output)
-        bleu, _ = BleuScore()(predicted, target)
+        # BleuScore and RougeScore return four values, like every other metric
+        # here. Unpacking two raised ValueError, so this branch -- everything
+        # the LLM does not call a paraphrase -- could not run at all.
+        bleu = BleuScore()(predicted, target)[0]
         if bleu > 0.2:
-            rouge, _ = RougeScore()(predicted, target)
+            rouge = RougeScore()(predicted, target)[0]
             return (rouge, token_usage, token_usage_input, token_usage_output)
         return (0.0, token_usage, token_usage_input, token_usage_output)
 
