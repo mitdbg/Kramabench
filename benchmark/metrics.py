@@ -9,9 +9,31 @@ from rouge_score import rouge_scorer
 from benchmark.llm_tools import GPTInterface, LLMInterface, OllamaInterface
 
 def str_to_float(num_string: str) -> float:
-    if num_string.endswith("%"):
-        return float(num_string.strip("%")) / 100
-    return float(num_string)
+    """Parse a numeric answer, tolerating a trailing percent sign.
+
+    A percent sign is a UNIT here, not a scale factor. The workloads state
+    percentage answers in percent units: environment-easy-1 asks "what
+    percentage (to 3 decimal places) of water samples ... exceeded bacterial
+    standards" and its gold answer is 4.796, and wildfire-hard-19's is 32.76.
+    So "32.76%" and 32.76 are the same answer and must parse to the same float.
+
+    This used to divide by 100, which made a model that answered in the unit the
+    question asked for look grossly wrong to every metric that parses through
+    here -- "32.76%" became 0.3276 against a gold answer of 32.76. It also put
+    this function 100x out of step with try_convert_to_number below, which
+    strips the sign without dividing, so the two converters in this module
+    disagreed about the same string and `success` disagreed with `rae_score`
+    about the same prediction.
+
+    Note both the prediction and the target are parsed through here, so a
+    workload that writes the sign on both sides (quick-start-questions.json has
+    one gold answer of "3.96680%") is unaffected either way; what changes is the
+    mixed case, which is the common one.
+    """
+    cleaned = num_string.strip()
+    if cleaned.endswith("%"):
+        cleaned = cleaned[:-1].strip()
+    return float(cleaned)
 
 P = TypeVar('P')
 T = TypeVar('T')
@@ -370,12 +392,12 @@ def try_convert_to_number(value):
         return value
     if isinstance(value, str):
         try:
-            # Remove percentage sign if present
-            cleaned_value = value.strip()
-            if cleaned_value.endswith('%'):
-                cleaned_value = cleaned_value[:-1].strip()
-            # Try float conversion first (handles both int and float strings)
-            return str_to_float(cleaned_value)
+            # str_to_float handles the percent sign, and is now the only place
+            # that decides what one means. Stripping it here as well was how the
+            # two converters came to disagree: this one removed the sign and so
+            # never reached the division that str_to_float applied to the same
+            # string.
+            return str_to_float(value)
         except (ValueError, TypeError):
             return value
     return value
