@@ -141,8 +141,8 @@ class Evaluator:
                 evaluation_result["token_usage_subtask_eval_output"] += subtask_result[0]["token_usage_metrics_output"]
 
                 evaluation_result['token_usage_subtask_eval'] += subtask_result[0].get('token_usage_sut', 0)
-                evaluation_result['token_usage_subtask_eval'] += subtask_result[0].get('token_usage_sut_input', 0)
-                evaluation_result['token_usage_subtask_eval'] += subtask_result[0].get('token_usage_sut_output', 0)
+                evaluation_result['token_usage_subtask_eval_input'] += subtask_result[0].get('token_usage_sut_input', 0)
+                evaluation_result['token_usage_subtask_eval_output'] += subtask_result[0].get('token_usage_sut_output', 0)
 
         token_usage_pipeline = 0
         token_usage_pipeline_input = 0
